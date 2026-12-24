@@ -1,0 +1,25 @@
+diff --git a/highway_env/envs/merge_env.py b/highway_env/envs/merge_env.py
+index b8d1d081..4c30f679 100644
+--- a/highway_env/envs/merge_env.py
++++ b/highway_env/envs/merge_env.py
+@@ -67,7 +67,7 @@ class MergeEnv(AbstractEnv):
+             "collision_reward": self.vehicle.crashed,
+             "right_lane_reward": self.vehicle.lane_index[2] / 1,
+             "high_speed_reward": scaled_speed,
+-            "lane_change_reward": action in [0, 2],
++            "lane_change_reward": action in [0, 2] if isinstance(action, (int, np.integer)) else False,
+             "merging_speed_reward": sum(  # Altruistic penalty
+                 (vehicle.target_speed - vehicle.speed) / vehicle.target_speed
+                 for vehicle in self.road.vehicles
+diff --git a/highway_env/envs/roundabout_env.py b/highway_env/envs/roundabout_env.py
+index 1d292afa..1419a6dd 100644
+--- a/highway_env/envs/roundabout_env.py
++++ b/highway_env/envs/roundabout_env.py
+@@ -60,7 +60,7 @@ class RoundaboutEnv(AbstractEnv):
+             "collision_reward": self.vehicle.crashed,
+             "high_speed_reward": MDPVehicle.get_speed_index(self.vehicle)
+             / (MDPVehicle.DEFAULT_TARGET_SPEEDS.size - 1),
+-            "lane_change_reward": action in [0, 2],
++            "lane_change_reward": action in [0, 2] if isinstance(action, (int, np.integer)) else False,
+             "on_road_reward": self.vehicle.on_road,
+         }

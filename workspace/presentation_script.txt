@@ -1,0 +1,213 @@
+======================================================================
+DSC6007 Group 25 - 15-Minute Presentation Script 
+适合语速：每分钟约 95 - 105 词
+总时长控制：5 人 × 约 2 分 50 秒 + 翻页交接与视频展示 ≈ 14.5 - 15.0 分钟
+小贴士：句中 " / " 代表可以停顿换气的位置，不要赶语速，念清楚每个词即可。
+======================================================================
+
+分工总览：
+1. 【毅】 Slides 1 - 3   (约 2 分 50 秒) ：开场、目录、背景与动机
+2. 【坤】 Slides 4 - 5   (约 2 分 50 秒) ：核心双层架构、POMDP 理论基础
+3. 【滔】 Slides 6 - 7   (约 2 分 50 秒) ：观测特征与 6 帧堆叠、安全盾原理
+4. 【铂】 Slides 8 - 9   (约 2 分 50 秒) ：实验环境与参数、平均存活步数结果
+5. 【宝】 Slides 10 - 12 (约 3 分 10 秒) ：五次测试对比、HUD 演示视频、总结与展望
+
+
+======================================================================
+【毅】 Speaker 1 — Slides 1 to 3 (约 2 分 50 秒，约 280 词)
+======================================================================
+
+[Slide 1 - 封面页]
+Hello everyone, / and good morning professor.
+We are Group 25.
+Today, / we will talk about our project: / POMDPs for Autonomous Driving.
+In this project, / we use Frame Stacking, / a Safety Shield, / and MaskablePPO / in the HighwayEnv simulator.
+
+[翻到 Slide 2 - 路线图]
+Here is our plan / for the next 15 minutes.
+Our talk has four parts.
+First, / I will talk about the background / and why we do this project.
+Second, / Kun will explain our main idea / and the POMDP theory.
+Third, / Tao will show our method, / including FrameStack / and the Safety Shield.
+Fourth, / Bo will talk about our experiment setup / and the episode length results.
+At the end, / Bao will show the test table, / our driving demo videos, / and our conclusion.
+
+[翻到 Slide 3 - 背景与动机]
+Let us start with the background.
+Why is self-driving hard / for reinforcement learning?
+There are two big problems.
+
+The first problem / is partial observation.
+On a real road, / a self-driving car cannot see everything.
+Its sensors can only see nearby cars.
+Also, / we do not know what other drivers want to do.
+We do not know / when they will brake / or change lanes.
+If the AI only looks at one single frame, / it cannot guess the speed change.
+So standard RL methods / often make bad choices.
+
+The second problem / is safety.
+During normal RL training, / the car tries random actions to learn.
+This causes many crashes.
+In the real world, / crashes are too dangerous / and too expensive.
+So we test our method / in the HighwayEnv simulator.
+To solve both problems, / we need two things: / memory to see history, / and a shield to keep the car safe.
+
+Now, / I will pass to Kun / for our main idea and theory.
+
+
+======================================================================
+【坤】 Speaker 2 — Slides 4 to 5 (约 2 分 50 秒，约 280 词)
+======================================================================
+
+[翻到 Slide 4 - 核心双层架构]
+Thank you, Yi.
+Now let me show you / our main idea.
+It is very simple: / use history to drive well, / and use a shield to stay safe.
+
+Look at the four steps / at the top of this slide.
+Step 1: / our car gets local data / from the 8 nearest cars / within 100 meters.
+Step 2: / we stack 6 frames together. / This gives the car 1.2 seconds of memory.
+Step 3: / before the car moves, / our Safety Shield checks all 5 actions. / It blocks any dangerous action.
+Step 4: / MaskablePPO picks the best action / only from the safe list.
+
+So our system has two layers.
+Layer 1 is FrameStack. / It helps the car drive fast and smoothly.
+Layer 2 is Action Masking. / It sets the chance of unsafe actions to zero.
+This keeps the car safe / from the very start of training.
+
+[翻到 Slide 5 - POMDP 理论]
+Next, / let us look at the POMDP model / on Slide 5.
+On the left, / a POMDP has seven parts: / S, A, T, R, Omega, O, and gamma.
+S is the real state of all cars.
+A is our 5 actions: / go left, / stay idle, / go right, / go faster, / and go slower.
+T is how the traffic moves.
+R is the reward.
+Omega and O / describe what the car can see.
+Gamma is 0.99, / which helps the car think about long-term safety.
+
+Because we cannot see the real state S, / standard theory uses a belief / b_t(s).
+As shown in the dark box on the right, / we first predict the next state, / and then update our belief / with Bayes rule.
+However, / this math is too slow / for real-time driving.
+So we use a simple trick: / we stack 6 recent frames together.
+This gives the AI enough history / to make good decisions.
+
+Now, / Tao will explain our features / and the Safety Shield.
+
+
+======================================================================
+【滔】 Speaker 3 — Slides 6 to 7 (约 2 分 50 秒，约 285 词)
+======================================================================
+
+[翻到 Slide 6 - 观测与 6 帧堆叠]
+Thank you, Kun.
+Let us look at the details of our input data / on Slide 6.
+In the table on the left, / our car watches 8 cars in total: / itself and the 7 nearest cars.
+The sensor range is 100 meters, / and we turn on `see_behind = True`.
+This means the car has a rear mirror / and can see cars behind it.
+
+For each car, / we collect 8 numbers: / presence, / x and y position, / x and y speed, / heading angle, / and lane offset `lat_off`.
+Why is `lat_off` important?
+Because it helps our car notice / when a nearby car starts to change lanes.
+
+One frame has 8 times 8, / which is 64 numbers.
+We stack 6 frames together, / so the neural network gets 384 numbers / covering 1.2 seconds.
+Why did we use FrameStack / instead of an LSTM?
+Because FrameStack is simpler, / trains faster, / and works smoothly with MaskablePPO.
+
+[翻到 Slide 7 - 决策级安全盾]
+Now, / let us look at Slide 7: / the Safety Shield.
+The picture at the top / shows how our car checks safe space on the road.
+Our shield has two main rules.
+
+Rule 1 / is for keeping a safe distance / in the same lane.
+We compute a safe distance: / 18 meters, / plus 3 seconds times the speed difference.
+If the front car is closer than this distance, / the shield blocks the `FASTER` action.
+If the car can slow down, / it also blocks `IDLE`, / so the car must brake.
+
+Rule 2 / is for safe lane changes.
+First, / if our car is already changing lanes, / it cannot change again.
+Second, / before moving left or right, / the shield checks both the front car / and the back car / in the target lane.
+Only when both gaps are safe, / the lane change is allowed.
+Also, / we always keep at least one action open, / so the system never breaks.
+
+Next, / Bo will show our experiment setup / and results.
+
+
+======================================================================
+【铂】 Speaker 4 — Slides 8 to 9 (约 2 分 50 秒，约 275 词)
+======================================================================
+
+[翻到 Slide 8 - 实验设置、奖励函数与超参数]
+Thank you, Tao.
+Now let us look at our experiments / on Slide 8.
+We run all tests in `highway-v0` / with 3 lanes / and traffic density 1.0.
+The simulator runs at 15 Hz, / and our agent makes 5 decisions per second.
+Each episode lasts 40 seconds, / which is at most 200 steps.
+We train the model for 100,000 steps, / and test it for 100 episodes.
+
+Look at the dark box / on the bottom left / for our reward function.
+First, / we give a speed reward / with weight 0.4 / when the car drives between 20 and 30 meters per second.
+Second, / when the car crashes, / the environment gives minus 1.0.
+Because the simulator maps this to zero, / our wrapper adds an extra minus 1.5 penalty / when a crash happens.
+
+On the right, / Table 1 shows our MaskablePPO settings.
+We use 2 hidden layers / with 256 ReLU units.
+The learning rate is 3 times 10 to the minus 4.
+The batch size is 128, / gamma is 0.99, / clip range is 0.20, / and entropy is 0.01.
+
+[翻到 Slide 9 - 平均存活步数对比]
+Now let us see the main result / on Slide 9.
+This chart shows the average episode length / across 5 checkpoints.
+Higher is better, / and 200 steps is the full episode.
+
+We compare our method / with two baselines: / normal QR-DQN / and QR-DQN with risk reward.
+Look at the blue line at the top.
+Our MaskablePPO with FrameStack and Shield / stays between 181 and 191 steps / at every checkpoint.
+It is very close to the 200-step limit.
+In comparison, / the green line, / QR-DQN with risk reward, / drops to around 126 steps.
+The orange line, / normal QR-DQN, / is the lowest, / between 100 and 136 steps.
+This proves our method / can drive safely for a much longer time.
+
+Now, / I will hand over to Bao / for the last part.
+
+
+======================================================================
+【宝】 Speaker 5 — Slides 10 to 12 (约 3 分 10 秒，含演示视频展示，约 285 词)
+======================================================================
+
+[翻到 Slide 10 - 五次测试定量对比]
+Thank you, Bo.
+On Slide 10, / Table 2 shows the results / across 5 evaluation tests / for all three methods.
+We compare MaskablePPO with Shield, / normal QR-DQN, / and QR-DQN with risk reward.
+
+When we look at both metrics together, / we see an interesting pattern.
+In Figure 2, / our MaskablePPO clearly drives the longest, / around 181 to 191 steps.
+In Table 2, / normal QR-DQN shows lower numbers, / with a mean of 0.24, / while our method has a mean of 0.80.
+From our `PPO.py` test logs, / checking the 5 action ratios shows / that the Safety Shield stops bad lane changes early / and helps the car control its speed smoothly.
+
+[翻到 Slide 11 - HUD 演示视频展示]
+*(提示：这里可顺手切屏播放 15 秒左右的 Group_25_demo_1_after.mp4 小视频)*
+Now let us look at Slide 11 / for our demo videos.
+We wrote a script called `record_demo.py` / to record videos with a live top bar.
+We test three stages: / before training, / during training, / and after training.
+Before training, / the car moves randomly / and crashes early.
+During training, / it starts to learn speed control.
+After training, / our car drives smoothly / and finishes the full 200 steps.
+The top bar in the video shows / the step number, / speed, / chosen action, / the Safety Shield mask, / and total reward.
+
+[翻到 Slide 12 - 总结、局限与未来展望]
+Finally, / let us wrap up on Slide 12.
+Our method has clear strengths.
+6-frame stacking gives good memory / without slow LSTM training.
+The Safety Shield blocks dangerous moves / and helps the car survive nearly 200 steps.
+
+There are also two main limits.
+First, / because the car never tries masked actions, / the policy only works well with the shield on. / If we turn off the shield, / it may still make unsafe moves.
+Second, / our 2D simulator gives exact car positions and speeds.
+
+For future work, / we can move this method / to 3D simulators like CARLA or AirSim.
+We can also use real camera or LiDAR inputs, / and test soft safety penalties.
+
+Thank you very much for listening!
+We are happy to answer any questions.
+======================================================================

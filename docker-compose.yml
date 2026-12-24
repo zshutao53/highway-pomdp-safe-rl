@@ -1,0 +1,32 @@
+services:
+  # Core training & CLI development container
+  racing-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: highway-racing-ai:latest
+    container_name: highway_racing_ai
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./workspace:/app/workspace
+      - ./HighwayEnv:/app/HighwayEnv
+    ports:
+      - "6006:6006" # TensorBoard
+    environment:
+      - USE_XVFB=1
+    command: /bin/bash
+
+  # Interactive JupyterLab environment (reuses image built by racing-ai)
+  jupyter:
+    image: highway-racing-ai:latest
+    container_name: highway_racing_jupyter
+    volumes:
+      - ./workspace:/app/workspace
+      - ./HighwayEnv:/app/HighwayEnv
+    ports:
+      - "8888:8888" # JupyterLab
+      - "6006:6006" # TensorBoard
+    environment:
+      - USE_XVFB=1
+    command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --ServerApp.token='' --ServerApp.password=''

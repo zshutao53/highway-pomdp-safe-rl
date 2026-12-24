@@ -1,0 +1,19 @@
+# Git
+.git
+.gitignore
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment and logs
+workspace/highway_qrdqn_tensorboard/
+workspace/*.zip
+.ipynb_checkpoints/
+*.tar
+*.tar.gz

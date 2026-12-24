@@ -1,0 +1,20 @@
+# OS & Python cache
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.log
+
+# Large local archives, presentations & course-specific folders (>100MB / irrelevant)
+Group_25/
+Group_25*.zip
+11月24日.mov
+assignment2/
+workspace/report.pages
+workspace/Group25Project/
+workspace/checkpoints/
+workspace/highway_qrdqn_tensorboard/
+
+# Upstream HighwayEnv clone (nested .git; apply patches/highway_env_custom.patch after cloning)
+HighwayEnv/
